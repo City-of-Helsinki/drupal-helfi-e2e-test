@@ -9,14 +9,14 @@ type TestCases = TestCase[];
  * SEARCH_WORD: Search word for the search filter.
  * START_TIME: Start time select option index.
  * LEARNING_MODE: Mode of learning select option index.
- * INSTRUCTION_LANGUAGE: Language of instruction option label.
+ * INSTRUCTION_LANGUAGE: Language of instruction option label per language.
  */
 interface TestCase {
   NAME: string;
   SEARCH_WORD: string | null;
   START_TIME: number | null;
   LEARNING_MODE: number | null;
-  INSTRUCTION_LANGUAGE: string | null;
+  INSTRUCTION_LANGUAGE: Record<Langcode, string> | null;
 }
 
 /**
@@ -84,14 +84,14 @@ const testCases: TestCases = [
     SEARCH_WORD: null,
     START_TIME: null,
     LEARNING_MODE: null,
-    INSTRUCTION_LANGUAGE: 'Suomi',
+    INSTRUCTION_LANGUAGE: { fi: 'Suomi', sv: 'Finska', en: 'Finnish' },
   },
   {
     NAME: 'Multiple filters',
     SEARCH_WORD: 'biologia',
     START_TIME: null,
     LEARNING_MODE: 0,
-    INSTRUCTION_LANGUAGE: 'Suomi',
+    INSTRUCTION_LANGUAGE: { fi: 'Suomi', sv: 'Finska', en: 'Finnish' },
   },
 ];
 
