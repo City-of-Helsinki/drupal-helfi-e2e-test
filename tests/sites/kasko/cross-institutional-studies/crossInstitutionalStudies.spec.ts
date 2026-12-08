@@ -172,7 +172,11 @@ languages.forEach((language: Language) => {
           await selectDropdownOption(page, filterPosition.learningMode, testCase.LEARNING_MODE);
         }
         if (testCase.INSTRUCTION_LANGUAGE !== null) {
-          await selectDropdownOption(page, filterPosition.instructionLanguage, testCase.INSTRUCTION_LANGUAGE);
+          await selectDropdownOption(
+            page,
+            filterPosition.instructionLanguage,
+            testCase.INSTRUCTION_LANGUAGE[language.CODE],
+          );
         }
 
         // Submit the form and wait for the selections to be in the url.
