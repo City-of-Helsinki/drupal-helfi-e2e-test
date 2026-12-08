@@ -174,9 +174,9 @@ test.describe('Cookie Banner', () => {
   test('should allow statistics cookie after accepting all cookies', async ({ page, context }) => {
     await navigateToTestPage(page);
 
-    let cookies = await context.cookies();
-    let hasConsentsCookie = cookies.some((cookie) => cookie.name === 'helfi-cookie-consents');
-    let hasMatomoCookie = cookies.some((cookie) => cookie.name.match(/^_pk_id\./));
+    const cookies = await context.cookies();
+    const hasConsentsCookie = cookies.some((cookie) => cookie.name === 'helfi-cookie-consents');
+    const hasMatomoCookie = cookies.some((cookie) => /^_pk_id\./.test(cookie.name));
 
     expect(
       hasConsentsCookie,
@@ -190,28 +190,19 @@ test.describe('Cookie Banner', () => {
     const acceptAllCookiesButton = page.locator('.hds-cc__all-cookies-button');
     await acceptAllCookiesButton.click();
 
-    // The consent-gated embed is activated live, wait for the iframe to render.
-    const iframe = page.locator('iframe[title="Video: Esimerkki videoupotuksesta Youtubesta."]');
-    await iframe.waitFor({ state: 'visible', timeout: 15_000 });
+    // Wait for the consent cookie.
+    await expect
+      .poll(async () => (await context.cookies()).some((cookie) => cookie.name === 'helfi-cookie-consents'), {
+        message: 'Expected a cookie called "helfi-cookie-consents" to be set after accepting statistics cookies',
+      })
+      .toBe(true);
 
-    // Wait for the iframe document to be loaded.
-    const iframeBody = iframe.contentFrame().locator('html');
-    await expect(iframeBody).toBeVisible();
-
-    // The cookie setting might still take a while so here is another additional wait.
-    await page.waitForTimeout(1000);
-
-    cookies = await context.cookies();
-    hasConsentsCookie = cookies.some((cookie) => cookie.name === 'helfi-cookie-consents');
-    hasMatomoCookie = cookies.some((cookie) => cookie.name.match(/^_pk_id\./));
-
-    expect(
-      hasConsentsCookie,
-      'Expected a cookie called "helfi-cookie-consents" to be set after accepting statistics cookies',
-    ).toBeTruthy();
-    expect(
-      hasMatomoCookie,
-      'Expected a cookie matching "_pk_id.*" to be set after accepting statistics cookies',
-    ).toBeTruthy();
+    // Wait for Matomo to set the visitor cookie.
+    await expect
+      .poll(async () => (await context.cookies()).some((cookie) => /^_pk_id\./.test(cookie.name)), {
+        message: 'Expected a cookie matching "_pk_id.*" to be set after accepting statistics cookies',
+        timeout: 15_000,
+      })
+      .toBe(true);
   });
 });
