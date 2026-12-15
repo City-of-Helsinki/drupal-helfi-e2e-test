@@ -1,7 +1,7 @@
 import { expect, type Page, test } from '@playwright/test';
 import { verifyReact } from '../../../../utils/helpers';
 
-const SEARCH_PATH = '/fi/sosiaali-ja-terveyspalvelut/lasten-ja-perheiden-palvelut/lapsiperheiden-helsinki';
+const SEARCH_PATH = '/fi/sosiaali-ja-terveyspalvelut/senioripalvelut/tekemista-ja-vertaistukea';
 const root = '.helfi-events-search';
 const resultSelector = `${root} .hdbt-search--react__results--title`;
 const resultsContainer = '.react-search__list-container';
