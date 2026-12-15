@@ -64,6 +64,18 @@ test.describe('News listing block', () => {
   });
 
   test('should have the same news items as in the API response', async ({ page }) => {
+    const newsListingBlock = await findNewsListingBlock(page);
+
+    // Read the block topics from the link to the news archive.
+    const archiveHref = await newsListingBlock
+      .getByRole('link')
+      .filter({ hasText: 'Katso kaikki aiheen uutiset' })
+      .getAttribute('href');
+    const topics = [...new URL(archiveHref ?? '', page.url()).searchParams]
+      .filter(([key]) => key.startsWith('topic['))
+      .map(([, value]) => value);
+    expect(topics.length, 'The news archive link has topics').toBeGreaterThan(0);
+
     // Construct client-side query parameters for the API request.
     const params = new URLSearchParams({
       'filter[field_news_item_tags.meta.drupal_internal__target_id][condition][path]':
@@ -73,25 +85,25 @@ test.describe('News listing block', () => {
       'page[limit]': '8',
     });
 
-    // Append multiple values for the same parameter.
-    // @todo: It would ge a good idea to add the tags
-    // to the news list block as a data-attribute and
-    // then fetch the data-attribute here instead of
-    // hardcoding the values.
-    params.append('filter[field_news_item_tags.meta.drupal_internal__target_id][condition][value][]', '336');
-    params.append('filter[field_news_item_tags.meta.drupal_internal__target_id][condition][value][]', '384');
+    for (const topic of topics) {
+      params.append('filter[field_news_item_tags.meta.drupal_internal__target_id][condition][value][]', topic);
+    }
 
-    // Fetch news items from Drupal's JSON:API using the created query parameters.
-    const data = await fetchJsonApiRequest<JsonApiResponse<NewsItem>>(
-      process.env.ETUSIVU_BASE_URL ?? 'https://www.test.hel.ninja',
-      `/fi/jsonapi/node/news?${params.toString()}`,
-    );
+    // Fetch the latest news items and news articles.
+    const allItems: NewsItem[] = [];
+    for (const resource of ['news', 'article']) {
+      const data = await fetchJsonApiRequest<JsonApiResponse<NewsItem>>(
+        process.env.ETUSIVU_BASE_URL ?? 'https://www.test.hel.ninja',
+        `/fi/jsonapi/node/${resource}?${params.toString()}`,
+      );
+      expect(data).toHaveProperty('data');
+      allItems.push(...(data?.data ?? []));
+    }
 
-    // Verify we received data from the API.
-    expect(data).toHaveProperty('data');
-
-    // Extract news items from the API response.
-    const items: NewsItem[] = data?.data ?? [];
+    // Keep the latest items the block shows.
+    const items = allItems
+      .sort((a, b) => new Date(b.attributes.published_at).getTime() - new Date(a.attributes.published_at).getTime())
+      .slice(0, 8);
 
     // Skip test if no matching news items found.
     if (items.length === 0) {
@@ -100,7 +112,6 @@ test.describe('News listing block', () => {
     }
 
     logger(`Found ${items.length} news items in JSON:API; verifying visibility.`);
-
     // Loop through each news item and verify it is visible on the news listing block.
     await items.reduce(async (prev, item) => {
       await prev;

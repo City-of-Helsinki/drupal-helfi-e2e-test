@@ -172,7 +172,11 @@ test.describe('Cookie Banner', () => {
   });
 
   test('should allow statistics cookie after accepting all cookies', async ({ page, context }) => {
+    const matomoPageView = page.waitForResponse((response) => response.url().includes('/tracker.php'));
     await navigateToTestPage(page);
+
+    // Wait for the anonymous Matomo page view.
+    await matomoPageView;
 
     const cookies = await context.cookies();
     const hasConsentsCookie = cookies.some((cookie) => cookie.name === 'helfi-cookie-consents');
