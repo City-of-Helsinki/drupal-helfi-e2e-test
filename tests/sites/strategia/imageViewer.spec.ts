@@ -9,7 +9,7 @@ const openViewer = async (page: Page) => {
   const trigger = page.getByRole('link', { name: 'Avaa kuva suurempana' }).first();
   await trigger.click();
 
-  const dialog = page.getByRole('dialog', { name: 'Kuvakatselin' });
+  const dialog = page.getByRole('dialog', { name: 'Suurennettu kuva' });
   await expect(dialog, 'The image viewer opens').toBeVisible();
 
   const image = dialog.locator('.image-viewer__image');
