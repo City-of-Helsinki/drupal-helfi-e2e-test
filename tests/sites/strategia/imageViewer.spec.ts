@@ -65,16 +65,25 @@ test.describe('Image viewer', () => {
     await expect(trigger, 'The image link has focus').toBeFocused();
   });
 
-  test('Keeps focus inside the dialog when tabbing', async ({ page }) => {
+  test('Keeps focus off the page behind the dialog when tabbing', async ({ page }) => {
     const { dialog } = await openViewer(page);
-    const buttonCount = await dialog.getByRole('button').count();
+    const buttons = dialog.getByRole('button');
+    const buttonCount = await buttons.count();
 
-    // Tab past the last button to wrap back to the first.
-    for (let i = 0; i <= buttonCount; i++) {
+    for (let i = 0; i < buttonCount; i++) {
       await page.keyboard.press('Tab');
-      const focusInside = await dialog.evaluate((element) => element.contains(document.activeElement));
-      expect(focusInside, `Focus stays in the dialog after ${i + 1} tabs`).toBe(true);
+      await expect(buttons.nth(i), `Tab ${i + 1} focuses dialog button ${i + 1}`).toBeFocused();
     }
+
+    // Tab past the last button to leave the page.
+    await page.keyboard.press('Tab');
+    const focusOnPage = await dialog.evaluate(
+      (element) => document.activeElement !== document.body && !element.contains(document.activeElement),
+    );
+    expect(focusOnPage, 'Focus does not move to the page behind the dialog').toBe(false);
+
+    await page.keyboard.press('Tab');
+    await expect(buttons.first(), 'Focus returns to the first dialog button').toBeFocused();
   });
 
   test('Steps the zoom level with the zoom buttons and announces it', async ({ page }) => {
