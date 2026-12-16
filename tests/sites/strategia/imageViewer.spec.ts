@@ -180,4 +180,23 @@ test.describe('Image viewer', () => {
     await expect(infoButton, 'The caption is closed again').toHaveAttribute('aria-expanded', 'false');
     await expect(caption, 'The caption is hidden again').toBeHidden();
   });
+
+  test('Hides and shows the controls and moves focus between the toggle buttons', async ({ page }) => {
+    const { dialog } = await openViewer(page);
+    const hideControls = dialog.getByRole('button', { name: 'Piilota ohjaimet' });
+    const showControls = dialog.getByRole('button', { name: 'Näytä ohjaimet' });
+    const zoomIn = dialog.getByRole('button', { name: 'Lähennä' });
+
+    await expect(showControls, 'The show controls button is hidden').toBeHidden();
+
+    await hideControls.click();
+    await expect(zoomIn, 'The zoom buttons are hidden').toBeHidden();
+    await expect(hideControls, 'The hide controls button is hidden').toBeHidden();
+    await expect(showControls, 'The show controls button has focus').toBeFocused();
+
+    await page.keyboard.press('Enter');
+    await expect(zoomIn, 'The zoom buttons are visible again').toBeVisible();
+    await expect(showControls, 'The show controls button is hidden again').toBeHidden();
+    await expect(hideControls, 'The hide controls button has focus').toBeFocused();
+  });
 });
