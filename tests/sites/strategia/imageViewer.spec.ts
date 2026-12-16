@@ -93,9 +93,9 @@ test.describe('Image viewer', () => {
     const zoomOut = dialog.getByRole('button', { name: 'Loitonna' });
     const announcer = dialog.locator('.visually-hidden[role="status"]');
 
-    for (const step of ['2×', '3×', '4×']) {
+    for (const step of [2, 3, 4]) {
       await zoomIn.click();
-      await expect(level, `The zoom level is ${step}`).toHaveText(step);
+      await expect(level, `The zoom level is ${step}×`).toHaveText(`${step}×`);
       await expect(announcer, `The zoom level ${step} is announced`).toHaveText(`Suurennustaso ${step}`);
     }
 
