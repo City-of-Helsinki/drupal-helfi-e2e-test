@@ -12,13 +12,15 @@ import path from 'node:path';
  * 3. TMPDIR - System temporary directory
  * 4. Fallback to OS-specific temporary directory
  *
- * @returns {string} Absolute path to storageState.json file
+ * @param site - Optional site name for a site specific file
+ *   (storageState-<site>.json), used by the per-site consent setup projects.
+ * @returns {string} Absolute path to the storage state file
  *
  * @example
  *   Basic usage: const statePath = getStorageStatePath();
  *   Typical output: '/tmp/storageState.json' or similar
  */
-export const getStorageStatePath = (): string => {
+export const getStorageStatePath = (site?: string): string => {
   const dir = process.env.STORAGE_STATE_DIR || process.env.XDG_RUNTIME_DIR || process.env.TMPDIR || os.tmpdir();
-  return path.resolve(dir, 'storageState.json');
+  return path.resolve(dir, site ? `storageState-${site}.json` : 'storageState.json');
 };

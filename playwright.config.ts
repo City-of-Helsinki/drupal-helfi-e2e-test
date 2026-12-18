@@ -49,21 +49,36 @@ const base: Config = {
         baseURL: process.env.BASE_URL ?? 'https://www.test.hel.ninja/',
       },
     },
-    // Generate a project for each configured site.
-    ...sites.map((site) => {
+    // Generate a project for each configured site, plus a setup project that
+    // gives cookie consent on the site's own domain before its tests run.
+    ...sites.flatMap((site) => {
       const siteConfig = getSiteConfig(site);
-      return {
-        name: site.name,
-        // Include both common tests and site-specific tests.
-        testMatch: [
-          '**/tests/common/**/*.spec.ts',
-          `**/tests/sites/${site.name}/**/*.spec.ts`,
-        ],
-        use: {
-          ...browserConfig,
-          baseURL: siteConfig.baseURL,
+      return [
+        {
+          name: `${site.name}-setup`,
+          testDir: './utils',
+          testMatch: 'consent.setup.ts',
+          use: {
+            ...browserConfig,
+            baseURL: siteConfig.baseURL,
+            storageState: undefined,
+          },
         },
-      };
+        {
+          name: site.name,
+          dependencies: [`${site.name}-setup`],
+          // Include both common tests and site-specific tests.
+          testMatch: [
+            '**/tests/common/**/*.spec.ts',
+            `**/tests/sites/${site.name}/**/*.spec.ts`,
+          ],
+          use: {
+            ...browserConfig,
+            baseURL: siteConfig.baseURL,
+            storageState: getStorageStatePath(site.name),
+          },
+        },
+      ];
     }),
   ],
 };
