@@ -245,11 +245,11 @@ test.describe('Image viewer in an image gallery', () => {
     );
     await expect(image, 'The second image is shown').toHaveAttribute(
       'src',
-      (await triggers.nth(1).getAttribute('href')) ?? '',
+      await triggers.nth(1).evaluate((link: HTMLAnchorElement) => link.href),
     );
   });
 
-  test('Browses the images with the previous and next buttons and announces the position', async ({ page }) => {
+  test('Browses the images with the previous/next buttons and announces the position', async ({ page }) => {
     const { dialog, image } = await openViewer(page, triggers.first());
     const counter = dialog.locator('.image-viewer__counter');
     const previous = dialog.getByRole('button', { name: 'Edellinen kuva' });
@@ -259,7 +259,7 @@ test.describe('Image viewer in an image gallery', () => {
     await expect(counter, 'The counter shows the second image').toHaveText(`2 / ${total}`);
     await expect(image, 'The second image is shown').toHaveAttribute(
       'src',
-      (await triggers.nth(1).getAttribute('href')) ?? '',
+      await triggers.nth(1).evaluate((link: HTMLAnchorElement) => link.href),
     );
     await expect(announcer, 'The image position is announced').toHaveText(`Kuva 2, kuvia yhteensä ${total}`);
     await expect(previous, 'Previous is enabled').toHaveAttribute('aria-disabled', 'false');
@@ -268,7 +268,7 @@ test.describe('Image viewer in an image gallery', () => {
     await expect(counter, 'The counter shows the first image again').toHaveText(`1 / ${total}`);
     await expect(image, 'The first image is shown again').toHaveAttribute(
       'src',
-      (await triggers.first().getAttribute('href')) ?? '',
+      await triggers.first().evaluate((link: HTMLAnchorElement) => link.href),
     );
   });
 
@@ -280,7 +280,8 @@ test.describe('Image viewer in an image gallery', () => {
     await expect(counter, 'The counter shows the last image').toHaveText(`${total} / ${total}`);
     await expect(next, 'Next is disabled').toHaveAttribute('aria-disabled', 'true');
 
-    await next.click();
+    // Click the disabled button.
+    await next.click({ force: true });
     await expect(counter, 'The counter still shows the last image').toHaveText(`${total} / ${total}`);
   });
 
@@ -297,9 +298,11 @@ test.describe('Image viewer in an image gallery', () => {
   });
 
   test('Updates the caption when the image changes', async ({ page }) => {
-    const first = await triggers.first().getAttribute('data-caption');
-    const second = await triggers.nth(1).getAttribute('data-caption');
-    test.skip(!first || !second, 'The first two gallery images need captions.');
+    const first =
+      (await triggers.first().getAttribute('data-caption')) || (await triggers.first().getAttribute('data-credit'));
+    const second =
+      (await triggers.nth(1).getAttribute('data-caption')) || (await triggers.nth(1).getAttribute('data-credit'));
+    test.skip(!first || !second, 'The first two gallery images need a caption or a photographer.');
 
     const { dialog } = await openViewer(page, triggers.first());
     const caption = dialog.locator('.image-viewer__caption');
