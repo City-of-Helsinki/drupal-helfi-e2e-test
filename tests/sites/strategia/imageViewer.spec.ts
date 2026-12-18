@@ -1,19 +1,25 @@
-import { expect, type Page, test } from '@playwright/test';
+import { expect, type Locator, type Page, test } from '@playwright/test';
 
 const PAGE_URL = '/fi/paatoksenteko-ja-hallinto/sisallonhallinta/sivujen-rakentaminen-drupalissa/komponentit/kuvat';
+const GALLERY_PAGE_URL =
+  '/fi/paatoksenteko-ja-hallinto/helfin-sisallontuottajan-opas/sivujen-rakentaminen-drupalissa/komponentit/kuvagalleria';
 
 /**
- * Open the image viewer from the first image link and wait for the image.
+ * Open the image viewer from an image link and wait for the image.
  */
-const openViewer = async (page: Page) => {
-  const trigger = page.getByRole('link', { name: 'Avaa kuva suurempana' }).first();
+const openViewer = async (page: Page, trigger?: Locator) => {
+  trigger ??= page.getByRole('link', { name: 'Avaa kuva suurempana' }).first();
   await trigger.click();
 
   const dialog = page.getByRole('dialog', { name: 'Suurennettu kuva' });
   await expect(dialog, 'The image viewer opens').toBeVisible();
 
   const image = dialog.locator('.image-viewer__image');
-  await expect(image, 'The image loads').toBeVisible();
+  await expect
+    .poll(() => image.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0), {
+      message: 'The image loads',
+    })
+    .toBe(true);
 
   return { trigger, dialog, image };
 };
@@ -32,10 +38,10 @@ test.describe('Image viewer', () => {
     await page.goto(PAGE_URL, { waitUntil: 'domcontentloaded' });
   });
 
-  test('Opens the image at 1× with the dialog focused', async ({ page }) => {
-    const { dialog } = await openViewer(page);
+  test('Opens the image at 1× with the image focused', async ({ page }) => {
+    const { dialog, image } = await openViewer(page);
 
-    await expect(dialog, 'The dialog has focus').toBeFocused();
+    await expect(image, 'The image has focus').toBeFocused();
     await expect(dialog.locator('.image-viewer__level'), 'The zoom level is 1×').toHaveText('1×');
     await expect(dialog.getByRole('button', { name: 'Loitonna' }), 'Zoom out is disabled').toHaveAttribute(
       'aria-disabled',
@@ -65,7 +71,7 @@ test.describe('Image viewer', () => {
     await expect(trigger, 'The image link has focus').toBeFocused();
   });
 
-  test('Keeps focus off the page behind the dialog when tabbing', async ({ page }) => {
+  test('Keeps focus inside the dialog when tabbing', async ({ page }) => {
     const { dialog } = await openViewer(page);
     const buttons = dialog.getByRole('button');
     const buttonCount = await buttons.count();
@@ -75,15 +81,11 @@ test.describe('Image viewer', () => {
       await expect(buttons.nth(i), `Tab ${i + 1} focuses dialog button ${i + 1}`).toBeFocused();
     }
 
-    // Tab past the last button to leave the page.
     await page.keyboard.press('Tab');
-    const focusOnPage = await dialog.evaluate(
-      (element) => document.activeElement !== document.body && !element.contains(document.activeElement),
-    );
-    expect(focusOnPage, 'Focus does not move to the page behind the dialog').toBe(false);
+    await expect(buttons.first(), 'Tab on the last button focuses the first button').toBeFocused();
 
-    await page.keyboard.press('Tab');
-    await expect(buttons.first(), 'Focus returns to the first dialog button').toBeFocused();
+    await page.keyboard.press('Shift+Tab');
+    await expect(buttons.last(), 'Shift+Tab on the first button focuses the last button').toBeFocused();
   });
 
   test('Steps the zoom level with the zoom buttons and announces it', async ({ page }) => {
@@ -181,6 +183,13 @@ test.describe('Image viewer', () => {
     await expect(caption, 'The caption is hidden again').toBeHidden();
   });
 
+  test('Hides the gallery navigation for a single image', async ({ page }) => {
+    const { dialog } = await openViewer(page);
+
+    await expect(dialog.getByRole('button', { name: 'Seuraava kuva' }), 'The next button is hidden').toBeHidden();
+    await expect(dialog.locator('.image-viewer__counter'), 'The image counter is hidden').toBeHidden();
+  });
+
   test('Hides and shows the controls and moves focus between the toggle buttons', async ({ page }) => {
     const { dialog } = await openViewer(page);
     const hideControls = dialog.getByRole('button', { name: 'Piilota ohjaimet' });
@@ -198,5 +207,107 @@ test.describe('Image viewer', () => {
     await expect(zoomIn, 'The zoom buttons are visible again').toBeVisible();
     await expect(showControls, 'The show controls button is hidden again').toBeHidden();
     await expect(hideControls, 'The hide controls button has focus').toBeFocused();
+  });
+});
+
+test.describe('Image viewer in an image gallery', () => {
+  let triggers: Locator;
+  let total: number;
+
+  test.beforeEach(async ({ page }) => {
+    await page.goto(GALLERY_PAGE_URL, { waitUntil: 'domcontentloaded' });
+    triggers = page.locator('.image-gallery').first().getByRole('link', { name: 'Avaa kuva suurempana' });
+    total = await triggers.count();
+    expect(total, 'The gallery has at least three images').toBeGreaterThanOrEqual(3);
+  });
+
+  test('Opens the first image with the position shown and previous disabled', async ({ page }) => {
+    const { dialog } = await openViewer(page, triggers.first());
+
+    await expect(dialog.locator('.image-viewer__counter'), 'The counter shows the first image').toHaveText(
+      `1 / ${total}`,
+    );
+    await expect(dialog.getByRole('button', { name: 'Edellinen kuva' }), 'Previous is disabled').toHaveAttribute(
+      'aria-disabled',
+      'true',
+    );
+    await expect(dialog.getByRole('button', { name: 'Seuraava kuva' }), 'Next is enabled').toHaveAttribute(
+      'aria-disabled',
+      'false',
+    );
+  });
+
+  test('Opens the clicked image', async ({ page }) => {
+    const { dialog, image } = await openViewer(page, triggers.nth(1));
+
+    await expect(dialog.locator('.image-viewer__counter'), 'The counter shows the second image').toHaveText(
+      `2 / ${total}`,
+    );
+    await expect(image, 'The second image is shown').toHaveAttribute(
+      'src',
+      (await triggers.nth(1).getAttribute('href')) ?? '',
+    );
+  });
+
+  test('Browses the images with the previous and next buttons and announces the position', async ({ page }) => {
+    const { dialog, image } = await openViewer(page, triggers.first());
+    const counter = dialog.locator('.image-viewer__counter');
+    const previous = dialog.getByRole('button', { name: 'Edellinen kuva' });
+    const announcer = dialog.locator('.visually-hidden[role="status"]');
+
+    await dialog.getByRole('button', { name: 'Seuraava kuva' }).click();
+    await expect(counter, 'The counter shows the second image').toHaveText(`2 / ${total}`);
+    await expect(image, 'The second image is shown').toHaveAttribute(
+      'src',
+      (await triggers.nth(1).getAttribute('href')) ?? '',
+    );
+    await expect(announcer, 'The image position is announced').toHaveText(`Kuva 2, kuvia yhteensä ${total}`);
+    await expect(previous, 'Previous is enabled').toHaveAttribute('aria-disabled', 'false');
+
+    await previous.click();
+    await expect(counter, 'The counter shows the first image again').toHaveText(`1 / ${total}`);
+    await expect(image, 'The first image is shown again').toHaveAttribute(
+      'src',
+      (await triggers.first().getAttribute('href')) ?? '',
+    );
+  });
+
+  test('Stays on the last image when next is pressed', async ({ page }) => {
+    const { dialog } = await openViewer(page, triggers.last());
+    const counter = dialog.locator('.image-viewer__counter');
+    const next = dialog.getByRole('button', { name: 'Seuraava kuva' });
+
+    await expect(counter, 'The counter shows the last image').toHaveText(`${total} / ${total}`);
+    await expect(next, 'Next is disabled').toHaveAttribute('aria-disabled', 'true');
+
+    await next.click();
+    await expect(counter, 'The counter still shows the last image').toHaveText(`${total} / ${total}`);
+  });
+
+  test('Resets the zoom when the image changes', async ({ page }) => {
+    const { dialog } = await openViewer(page, triggers.first());
+    const level = dialog.locator('.image-viewer__level');
+
+    await dialog.getByRole('button', { name: 'Lähennä' }).click();
+    await expect(level, 'The zoom level is 2×').toHaveText('2×');
+
+    await dialog.getByRole('button', { name: 'Seuraava kuva' }).click();
+    await expect(level, 'The zoom level is back at 1×').toHaveText('1×');
+    expect(await getPan(page), 'The image is centred').toEqual({ x: 0, y: 0 });
+  });
+
+  test('Updates the caption when the image changes', async ({ page }) => {
+    const first = await triggers.first().getAttribute('data-caption');
+    const second = await triggers.nth(1).getAttribute('data-caption');
+    test.skip(!first || !second, 'The first two gallery images need captions.');
+
+    const { dialog } = await openViewer(page, triggers.first());
+    const caption = dialog.locator('.image-viewer__caption');
+
+    await dialog.getByRole('button', { name: 'Kuvan tiedot' }).click();
+    await expect(caption, 'The caption of the first image is shown').toContainText(first ?? '');
+
+    await dialog.getByRole('button', { name: 'Seuraava kuva' }).click();
+    await expect(caption, 'The caption of the second image is shown').toContainText(second ?? '');
   });
 });
