@@ -1,3 +1,6 @@
+/** Decision-making body used as a starting point for finding documents, minutes and members. */
+export const POLICYMAKER_PATH = '/fi/paattajat/kaupunginhallitus';
+
 /** An official's page, which lists their recent decisions and links to all of them. */
 export const OFFICIAL_PATH = '/fi/paattajat/pormestari';
 
