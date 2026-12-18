@@ -33,6 +33,7 @@ const base: Config = {
   use: {
     baseURL: process.env.BASE_URL ?? 'https://www.test.hel.ninja/',
     storageState: getStorageStatePath(),
+    actionTimeout: 10_000,
     trace: 'on-first-retry',
     screenshot: 'only-on-failure',
     video: 'retain-on-failure',
