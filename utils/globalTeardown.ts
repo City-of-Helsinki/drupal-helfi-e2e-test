@@ -1,4 +1,5 @@
 import fs from 'node:fs/promises';
+import { sites } from '../sites.config';
 import { getStorageStatePath } from './storagePath';
 
 /**
@@ -6,6 +7,6 @@ import { getStorageStatePath } from './storagePath';
  * Cleans up test artifacts like browser storage state files.
  */
 export default async function globalTeardown() {
-  const storageStatePath = getStorageStatePath();
-  await fs.rm(storageStatePath, { force: true });
+  const paths = [getStorageStatePath(), ...sites.map((site) => getStorageStatePath(site.name))];
+  await Promise.all(paths.map((storageStatePath) => fs.rm(storageStatePath, { force: true })));
 }
