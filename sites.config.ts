@@ -76,6 +76,11 @@ export const sites: SiteConfig[] = [
     envPrefix: 'EMERGENCY_SITE',
     defaultBaseURL: 'https://emergency-site.stage.hel.ninja',
   },
+  {
+    name: 'paatokset',
+    envPrefix: 'PAATOKSET',
+    defaultBaseURL: 'https://paatokset.test.hel.ninja',
+  },
   // Add more sites here as needed:
   // {
   //   name: 'asuminen',
