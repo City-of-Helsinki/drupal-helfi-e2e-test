@@ -215,6 +215,8 @@ test.describe('Image viewer in an image gallery', () => {
   let total: number;
 
   test.beforeEach(async ({ page }) => {
+    // Skip the slide animation between images.
+    await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto(GALLERY_PAGE_URL, { waitUntil: 'domcontentloaded' });
     triggers = page.locator('.image-gallery').first().getByRole('link', { name: 'Avaa kuva suurempana' });
     total = await triggers.count();
@@ -283,6 +285,20 @@ test.describe('Image viewer in an image gallery', () => {
     // Click the disabled button.
     await next.click({ force: true });
     await expect(counter, 'The counter still shows the last image').toHaveText(`${total} / ${total}`);
+  });
+
+  test('Changes the image with the left and right arrow keys at 1×', async ({ page }) => {
+    const { dialog } = await openViewer(page);
+    const counter = dialog.locator('.image-viewer__counter');
+
+    await page.keyboard.press('ArrowRight');
+    await expect(counter, 'Right arrow shows the next image').toHaveText(`2 / ${total}`);
+
+    await page.keyboard.press('ArrowLeft');
+    await expect(counter, 'Left arrow shows the previous image').toHaveText(`1 / ${total}`);
+
+    await page.keyboard.press('ArrowLeft');
+    await expect(counter, 'Left arrow stays on the first image').toHaveText(`1 / ${total}`);
   });
 
   test('Resets the zoom when the image changes', async ({ page }) => {
