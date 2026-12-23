@@ -285,6 +285,22 @@ test.describe('Image viewer in an image gallery', () => {
     await expect(counter, 'The counter still shows the last image').toHaveText(`${total} / ${total}`);
   });
 
+  test('Changes the image with the left and right arrow keys at 1×', async ({ page }) => {
+    // Skip the slide animation between images.
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const { dialog } = await openViewer(page);
+    const counter = dialog.locator('.image-viewer__counter');
+
+    await page.keyboard.press('ArrowRight');
+    await expect(counter, 'Right arrow shows the next image').toHaveText(`2 / ${total}`);
+
+    await page.keyboard.press('ArrowLeft');
+    await expect(counter, 'Left arrow shows the previous image').toHaveText(`1 / ${total}`);
+
+    await page.keyboard.press('ArrowLeft');
+    await expect(counter, 'Left arrow stays on the first image').toHaveText(`1 / ${total}`);
+  });
+
   test('Resets the zoom when the image changes', async ({ page }) => {
     const { dialog } = await openViewer(page, triggers.first());
     const level = dialog.locator('.image-viewer__level');
