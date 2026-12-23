@@ -215,6 +215,8 @@ test.describe('Image viewer in an image gallery', () => {
   let total: number;
 
   test.beforeEach(async ({ page }) => {
+    // Skip the slide animation between images.
+    await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto(GALLERY_PAGE_URL, { waitUntil: 'domcontentloaded' });
     triggers = page.locator('.image-gallery').first().getByRole('link', { name: 'Avaa kuva suurempana' });
     total = await triggers.count();
@@ -286,8 +288,6 @@ test.describe('Image viewer in an image gallery', () => {
   });
 
   test('Changes the image with the left and right arrow keys at 1×', async ({ page }) => {
-    // Skip the slide animation between images.
-    await page.emulateMedia({ reducedMotion: 'reduce' });
     const { dialog } = await openViewer(page);
     const counter = dialog.locator('.image-viewer__counter');
 
